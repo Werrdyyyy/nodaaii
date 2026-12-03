@@ -1,0 +1,4 @@
+numpy
+tokenizers
+fastapi
+uvicorn

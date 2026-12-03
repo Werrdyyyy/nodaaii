@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Нода — ИИ для кода</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap&subset=cyrillic" rel="stylesheet">
+<style>
+:root{
+  --bg:#fff; --surface:#f5f5f5; --line:#e4e4e4; --mute:#8a8a8a; --text:#1a1a1a; --hover:#ececec;
+  --sans:"Inter",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+  --ease:cubic-bezier(.2,.8,.2,1);
+  color-scheme:light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){--bg:#151515;--surface:#1e1e1e;--line:#2f2f2f;--mute:#8e8e8e;--text:#ececec;--hover:#262626;color-scheme:dark}
+}
+:root[data-theme="dark"]{--bg:#151515;--surface:#1e1e1e;--line:#2f2f2f;--mute:#8e8e8e;--text:#ececec;--hover:#262626;color-scheme:dark}
+html{height:100%}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:16px;-webkit-font-smoothing:antialiased}
+button,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0}
+:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+
+.app{display:grid;grid-template-columns:272px 1fr;height:100%}
+.side{background:var(--surface);display:flex;flex-direction:column;gap:14px;padding:20px 14px;min-height:0}
+.brand{font-weight:600;font-size:20px;letter-spacing:-.02em;padding:0 8px}
+.new{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;text-align:left;transition:transform .2s var(--ease),border-color .2s}
+.new:hover{border-color:var(--mute)}
+.new:active{transform:scale(.97)}
+.list{flex:1;overflow:auto;display:flex;flex-direction:column;gap:2px;min-height:0}
+.item{position:relative;display:block;width:100%;text-align:left;padding:9px 10px;border-radius:8px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:background .2s,color .2s}
+.item:hover{background:var(--hover);color:var(--text)}
+.item[aria-current="true"]{background:var(--hover);color:var(--text)}
+.item.in{animation:slideIn .45s var(--ease) both;animation-delay:calc(var(--i,0) * 40ms)}
+.none{color:var(--mute);padding:8px 10px;font-size:14px}
+.status{color:var(--mute);font-size:13px;padding:0 8px}
+
+.main{display:flex;flex-direction:column;min-width:0;min-height:0;position:relative}
+.top{display:none;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--line)}
+.scroll{flex:1;overflow:auto;padding:40px 24px;scroll-behavior:smooth}
+.col{max-width:760px;margin:0 auto}
+
+/* Приветствие */
+.hero{padding-top:7vh;transition:opacity .22s,transform .22s var(--ease)}
+.hero.out{opacity:0;transform:translateY(-12px)}
+.hero h1{margin:0 0 36px;font-weight:600;font-size:clamp(40px,7.4vw,92px);line-height:1.02;letter-spacing:-.04em}
+.hero h1 .m{display:inline-block;overflow:hidden;vertical-align:top;padding-bottom:.08em}
+.hero h1 .w{display:inline-block;transform:translateY(105%);animation:rise .9s var(--ease) forwards;animation-delay:calc(.08s * var(--i))}
+.hero .code{opacity:0;animation:fade .8s ease .55s forwards}
+.starts{margin-top:28px;display:flex;flex-wrap:wrap;gap:10px;opacity:0;animation:fade .8s ease .8s forwards}
+.starts button{border:1px solid var(--line);border-radius:999px;padding:9px 16px;font-size:14px;transition:transform .2s var(--ease),background .2s,border-color .2s}
+.starts button:hover{background:var(--surface);border-color:var(--mute);transform:translateY(-2px)}
+.starts button:active{transform:scale(.97)}
+
+/* Блоки кода */
+.code{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:14px 0}
+.code .bar{display:flex;justify-content:space-between;align-items:center;padding:8px 14px;border-bottom:1px solid var(--line);color:var(--mute);font:500 12px var(--mono)}
+.code pre{margin:0;padding:14px;overflow-x:auto;font:400 13.5px/1.65 var(--mono);min-height:3em}
+.demo pre{min-height:8.5em}
+.copy{font:500 12px var(--sans);color:var(--mute);padding:2px 8px;border-radius:6px;transition:background .2s,color .2s}
+.copy:hover{background:var(--hover);color:var(--text)}
+.caret{display:inline-block;width:2px;height:1.1em;background:var(--text);vertical-align:text-bottom;margin-left:1px;animation:blink 1s steps(1) infinite}
+
+/* Сообщения */
+.msg{margin:0 0 28px;line-height:1.7}
+.msg.go{animation:rise2 .5s var(--ease) both}
+.msg.user{margin-left:auto;width:fit-content;max-width:82%;background:var(--surface);padding:11px 16px;border-radius:18px 18px 4px 18px}
+.msg.ai{max-width:68ch}
+.msg p{margin:0 0 12px}
+.msg p:last-child{margin:0}
+.msg code{font:400 .9em var(--mono);background:var(--surface);padding:1px 6px;border-radius:5px}
+.msg pre code{background:none;padding:0;font-size:inherit}
+.dots{display:flex;gap:5px;padding:10px 0}
+.dots i{width:7px;height:7px;border-radius:50%;background:var(--mute);animation:wave 1.1s ease-in-out infinite}
+.dots i:nth-child(2){animation-delay:.14s}
+.dots i:nth-child(3){animation-delay:.28s}
+
+/* Ввод */
+.composer{padding:8px 24px 20px;position:relative}
+.progress{position:absolute;left:0;right:0;top:0;height:2px;overflow:hidden;opacity:0;transition:opacity .3s}
+.progress::after{content:"";position:absolute;inset:0 auto 0 0;width:30%;background:var(--text);animation:slide 1.2s var(--ease) infinite}
+body.busy .progress{opacity:1}
+.box{max-width:760px;margin:0 auto;display:flex;gap:12px;align-items:flex-end;border:1px solid var(--line);border-radius:16px;padding:10px 10px 10px 18px;background:var(--bg);transition:border-color .25s,box-shadow .35s var(--ease)}
+.box:focus-within{border-color:var(--mute);box-shadow:0 8px 30px rgba(128,128,128,.18)}
+textarea{flex:1;background:none;border:0;resize:none;outline:0;max-height:200px;line-height:1.5;padding:7px 0}
+textarea::placeholder{color:var(--mute)}
+.send{background:var(--text);color:var(--bg);border-radius:10px;width:40px;height:40px;display:grid;place-items:center;transition:transform .25s var(--ease),opacity .25s}
+.send svg{transition:transform .3s var(--ease)}
+.send:hover:not(:disabled) svg{transform:translateY(-2px)}
+.send:active:not(:disabled){transform:scale(.9)}
+.send:disabled{opacity:.25;cursor:default}
+
+@keyframes rise{to{transform:none}}
+@keyframes rise2{from{opacity:0;transform:translateY(14px)}}
+@keyframes fade{to{opacity:1}}
+@keyframes slideIn{from{opacity:0;transform:translateX(-12px)}}
+@keyframes blink{50%{opacity:0}}
+@keyframes wave{0%,60%,100%{transform:none;opacity:.4}30%{transform:translateY(-6px);opacity:1}}
+@keyframes slide{from{transform:translateX(-100%)}to{transform:translateX(450%)}}
+
+@media (max-width:760px){
+  .app{grid-template-columns:1fr}
+  .top{display:flex}
+  .side{position:fixed;inset:0 18% 0 0;z-index:5;transform:translateX(-102%);transition:transform .35s var(--ease);padding-top:calc(20px + env(safe-area-inset-top,0px));box-shadow:0 0 0 100vmax transparent}
+  .side.open{transform:none;box-shadow:0 0 0 100vmax rgba(0,0,0,.3)}
+  .scroll{padding:24px 16px}
+  .composer{padding:8px 16px 14px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+  .hero h1 .w{transform:none}.hero .code,.starts{opacity:1}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side" id="side" aria-label="Диалоги">
+    <div class="brand">Нода</div>
+    <button class="new" id="new">Новый диалог</button>
+    <nav class="list" id="list"></nav>
+    <div class="status" id="status"></div>
+    <div class="status" id="mstatus"></div>
+  </aside>
+  <main class="main">
+    <div class="top">
+      <button id="menu" aria-label="Открыть диалоги">Диалоги</button>
+      <span class="brand">Нода</span>
+    </div>
+    <div class="scroll" id="scroll"><div class="col" id="col"></div></div>
+    <div class="composer">
+      <div class="progress" aria-hidden="true"></div>
+      <div class="box">
+        <textarea id="input" rows="1" placeholder="Начните писать код, модель допишет"></textarea>
+        <button class="send" id="send" disabled aria-label="Отправить">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+        </button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/10.12.2/firebase-app-compat.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/10.12.2/firebase-auth-compat.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/10.12.2/firebase-firestore-compat.min.js"></script>
+<script>
+/* ---------- Firebase: вставьте конфиг проекта, и диалоги пойдут в Firestore ---------- */
+const FIREBASE_CONFIG = null;
+/* пример: { apiKey:"…", authDomain:"…", projectId:"…", appId:"…" } */
+
+const Store = (() => {
+  let db = null, uid = null, mode = "local";
+  const LS = "nода-chats";
+  const read = () => { try { return JSON.parse(localStorage.getItem(LS)) || []; } catch { return []; } };
+  const write = a => { try { localStorage.setItem(LS, JSON.stringify(a)); } catch {} };
+  return {
+    get mode() { return mode; },
+    async init() {
+      if (!FIREBASE_CONFIG || typeof firebase === "undefined") return;
+      try {
+        firebase.initializeApp(FIREBASE_CONFIG);
+        uid = (await firebase.auth().signInAnonymously()).user.uid;
+        db = firebase.firestore(); mode = "firebase";
+      } catch (e) { console.error("Firebase:", e); }
+    },
+    async list() {
+      if (mode !== "firebase") return read();
+      const s = await db.collection("users").doc(uid).collection("chats").orderBy("updated", "desc").get();
+      return s.docs.map(d => d.data());
+    },
+    async save(chat) {
+      chat.updated = Date.now();
+      if (mode !== "firebase") { write([chat, ...read().filter(c => c.id !== chat.id)]); return; }
+      await db.collection("users").doc(uid).collection("chats").doc(chat.id).set(chat);
+    }
+  };
+})();
+
+/* ---------- Модель: ваш сервер (тот же адрес, откуда открыт интерфейс) ---------- */
+const API_URL = "/api/generate";
+async function askModel(prompt, onChunk) {
+  const res = await fetch(API_URL, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ prompt, max_new_tokens: 300, temperature: 0.5, top_k: 40 })
+  });
+  if (!res.ok || !res.body) throw new Error("HTTP " + res.status);
+  const rd = res.body.getReader(), dec = new TextDecoder();
+  for (;;) {
+    const { done, value } = await rd.read();
+    if (done) break;
+    onChunk(dec.decode(value, { stream: true }));
+  }
+}
+async function pollReady() {
+  for (;;) {
+    try {
+      const j = await (await fetch("/api/health")).json();
+      if (j.ready) { el.mstatus.textContent = "Модель: готова"; return; }
+      if (j.error) { el.mstatus.textContent = "Модель: ошибка загрузки"; return; }
+      el.mstatus.textContent = "Модель: загружается…";
+    } catch { el.mstatus.textContent = "Сервер просыпается…"; }
+    await sleep(3000);
+  }
+}
+/* Модель дописывает код: однострочное описание превращаем в комментарий */
+function toPrompt(t) {
+  t = t.replace(/\s+$/, "");
+  if (t.includes("\n")) return t;
+  return /^(def |class |import |from |@)/.test(t) ? t + "\n" : "# " + t.replace(/^#\s*/, "") + "\n";
+}
+
+/* ---------- Утилиты ---------- */
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+function md(t) {
+  return t.split("```").map((p, i) => {
+    if (i % 2) {
+      const nl = p.indexOf("\n");
+      const lang = nl > -1 ? p.slice(0, nl).trim() : "";
+      const code = nl > -1 ? p.slice(nl + 1) : p;
+      return '<div class="code"><div class="bar"><span>' + (esc(lang) || "код") + '</span><button class="copy" type="button">Копировать</button></div><pre><code>' + esc(code.replace(/\n$/, "")) + "</code></pre></div>";
+    }
+    return p.trim() ? p.split(/\n{2,}/).map(x => "<p>" + esc(x.trim()).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/\n/g, "<br>") + "</p>").join("") : "";
+  }).join("");
+}
+
+/* ---------- Состояние и отрисовка ---------- */
+const el = { list: $("list"), col: $("col"), scroll: $("scroll"), input: $("input"), send: $("send"), side: $("side"), status: $("status"), mstatus: $("mstatus") };
+let chats = [], current = null, busy = false;
+const seen = new Set();
+
+const starts = ["def is_palindrome(s):", "class Stack:", "import requests", "function that returns the factorial of n"];
+const snips = [
+  { lang: "python", code: "def fib(n):\n    a, b = 0, 1\n    for _ in range(n):\n        a, b = b, a + b\n    return a" },
+  { lang: "javascript", code: "const sum = (xs) =>\n  xs.reduce((a, b) => a + b, 0);\n\nconsole.log(sum([1, 2, 3]));" },
+  { lang: "sql", code: "SELECT user_id, COUNT(*) AS orders\nFROM orders\nGROUP BY user_id\nORDER BY orders DESC;" }
+];
+const newChat = () => ({ id: Date.now().toString(36), title: "Новый диалог", messages: [], updated: Date.now() });
+
+function renderList() {
+  el.list.innerHTML = "";
+  if (!chats.length) { el.list.innerHTML = '<div class="none">Диалогов пока нет</div>'; return; }
+  let n = 0;
+  chats.forEach(c => {
+    const b = document.createElement("button");
+    b.className = "item"; b.textContent = c.title;
+    b.setAttribute("aria-current", !!current && c.id === current.id);
+    if (!seen.has(c.id)) { seen.add(c.id); b.classList.add("in"); b.style.setProperty("--i", n++); }
+    b.onclick = () => { if (busy) return; current = c; render(); el.side.classList.remove("open"); };
+    el.list.appendChild(b);
+  });
+}
+
+function hero() {
+  const words = "Что напишем сегодня?".split(" ");
+  el.col.innerHTML = '<section class="hero" id="hero"><h1>' +
+    words.map((w, i) => '<span class="m"><span class="w" style="--i:' + i + '">' + w + "</span></span>").join(" ") +
+    '</h1><div class="code demo"><div class="bar"><span id="dLang">python</span></div><pre><code id="dCode"></code><span class="caret"></span></pre></div><div class="starts" id="starts"></div></section>';
+  starts.forEach(t => {
+    const b = document.createElement("button"); b.textContent = t;
+    b.onclick = () => { el.input.value = t; sync(); send(); };
+    $("starts").appendChild(b);
+  });
+  typeDemo();
+}
+
+async function typeDemo() {
+  const code = $("dCode"), lang = $("dLang");
+  if (reduce) { lang.textContent = snips[0].lang; code.textContent = snips[0].code; return; }
+  await sleep(1100);
+  for (let i = 0; code.isConnected; i++) {
+    const s = snips[i % snips.length];
+    lang.textContent = s.lang;
+    for (let k = 1; k <= s.code.length && code.isConnected; k++) { code.textContent = s.code.slice(0, k); await sleep(s.code[k - 1] === "\n" ? 140 : 26); }
+    await sleep(1900);
+    for (let k = s.code.length; k >= 0 && code.isConnected; k -= 4) { code.textContent = s.code.slice(0, Math.max(k, 0)); await sleep(10); }
+    await sleep(250);
+  }
+}
+
+function addMsg(role, html, animate) {
+  const d = document.createElement("div");
+  d.className = "msg " + role + (animate ? " go" : "");
+  d.innerHTML = html;
+  el.col.appendChild(d);
+  el.scroll.scrollTop = el.scroll.scrollHeight;
+  return d;
+}
+const userHtml = t => "<span>" + esc(t).replace(/\n/g, "<br>") + "</span>";
+
+function render() {
+  renderList();
+  if (!current || !current.messages.length) { hero(); return; }
+  el.col.innerHTML = "";
+  current.messages.forEach(m => addMsg(m.role, m.role === "user" ? userHtml(m.text) : md(m.text), false));
+  el.scroll.scrollTop = el.scroll.scrollHeight;
+}
+
+function sync() {
+  el.input.style.height = "auto";
+  el.input.style.height = Math.min(el.input.scrollHeight, 200) + "px";
+  el.send.disabled = busy || !el.input.value.trim();
+}
+
+async function stream(node, text) {
+  if (reduce) { node.innerHTML = md(text); return; }
+  for (let i = 0; i < text.length; i += 3) {
+    node.innerHTML = md(text.slice(0, i + 3)) + '<span class="caret"></span>';
+    el.scroll.scrollTop = el.scroll.scrollHeight;
+    await sleep(14);
+  }
+  node.innerHTML = md(text);
+}
+
+async function send() {
+  const text = el.input.value.trim();
+  if (!text || busy) return;
+  const first = !current || !current.messages.length;
+  if (!current) current = newChat();
+  if (!chats.includes(current)) chats.unshift(current);
+  if (first) current.title = text.slice(0, 40);
+  current.messages.push({ role: "user", text });
+  el.input.value = ""; busy = true; document.body.classList.add("busy"); sync();
+  if (first) {
+    const h = $("hero");
+    if (h) { h.classList.add("out"); await sleep(reduce ? 0 : 230); }
+    el.col.innerHTML = "";
+  }
+  renderList();
+  addMsg("user", userHtml(text), true);
+  const node = addMsg("ai", '<div class="dots"><i></i><i></i><i></i></div>', true);
+  const prompt = toPrompt(text);
+  let gen = "", reply = "";
+  const show = done => {
+    reply = "```python\n" + (prompt + gen).replace(/```/g, "`\u200b``") + (done ? "\n```" : "");
+    node.innerHTML = md(reply) + (done ? "" : '<span class="caret"></span>');
+    el.scroll.scrollTop = el.scroll.scrollHeight;
+  };
+  try { await askModel(prompt, c => { gen += c; show(false); }); show(true); }
+  catch (e) {
+    console.error(e);
+    reply = "Не удалось получить ответ. Если сервер только проснулся, модель ещё загружается: подождите минуту и отправьте запрос снова.";
+    node.innerHTML = md(reply);
+  }
+  current.messages.push({ role: "ai", text: reply });
+  busy = false; document.body.classList.remove("busy"); sync();
+  try { await Store.save(current); } catch (e) { console.error(e); el.status.textContent = "Не удалось сохранить диалог"; }
+}
+
+el.col.addEventListener("click", async e => {
+  const b = e.target.closest(".copy"); if (!b) return;
+  try { await navigator.clipboard.writeText(b.closest(".code").querySelector("code").textContent); b.textContent = "Скопировано"; }
+  catch { b.textContent = "Не удалось"; }
+  setTimeout(() => (b.textContent = "Копировать"), 1600);
+});
+el.send.onclick = send;
+el.input.addEventListener("input", sync);
+el.input.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } });
+$("new").onclick = () => { if (busy) return; current = null; render(); el.side.classList.remove("open"); el.input.focus(); };
+$("menu").onclick = () => el.side.classList.toggle("open");
+
+(async () => {
+  await Store.init();
+  el.status.textContent = Store.mode === "firebase" ? "Хранение: Firebase" : "Хранение: в этом браузере";
+  try { chats = await Store.list(); } catch { chats = []; }
+  render(); sync(); pollReady();
+})();
+</script>
+</body>
+</html>
